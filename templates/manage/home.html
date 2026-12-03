@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Manage · Team Leave Tracker{% endblock %}
+{% block content %}
+<div class="mb-6"><h1 class="text-2xl font-semibold tracking-tight">Manage</h1><p class="mt-1 text-sm text-slate-500">Every change made here or in the admin site is recorded in the audit log.</p></div>
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  {% url 'admin:accounts_user_changelist' as u1 %}{% url 'admin:accounts_team_changelist' as u2 %}{% url 'admin:leave_leavetype_changelist' as u3 %}
+  {% url 'admin:leave_leaveallowance_changelist' as u4 %}{% url 'manage_new_year' as u5 %}{% url 'audit_log' as u6 %}
+  {% include "manage/_tile.html" with href=u1 icon_name="users" title="People" text="Add people, change role, team or manager, deactivate leavers." external=True %}
+  {% include "manage/_tile.html" with href=u2 icon_name="users" title="Teams" text="Create and rename teams." external=True %}
+  {% include "manage/_tile.html" with href=u3 icon_name="sliders" title="Leave types" text="Default allowances and colours. Switch types on or off." external=True %}
+  {% include "manage/_tile.html" with href=u4 icon_name="calendar" title="Allowances" text="Set or override someone's allowance for a year." external=True %}
+  {% include "manage/_tile.html" with href=u5 icon_name="sparkle" title="Start new year" text="Create next year's allowances for everyone." %}
+  {% include "manage/_tile.html" with href=u6 icon_name="clipboard" title="Audit log" text="Who did what, and when. Read-only." %}
+</div>
+{% endblock %}

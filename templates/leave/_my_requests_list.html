@@ -1,0 +1,54 @@
+{% load leave_tags ui %}
+<div class="border-b border-slate-100 px-3 py-3 sm:px-5">
+  <nav class="-mx-1 flex gap-1 overflow-x-auto" aria-label="Filter by status">
+    {% for key, label in statuses %}{% with n=counts|get_item:key %}
+    <a href="?status={{ key }}" hx-get="?status={{ key }}" hx-target="#request-list" hx-push-url="true" {% if key == status %}aria-current="page"{% endif %}
+       class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm {% if key == status %}bg-slate-900 font-medium text-white{% else %}text-slate-600 hover:bg-slate-100 hover:text-slate-900{% endif %}">
+      {{ label }}<span class="rounded-full px-1.5 text-xs {% if key == status %}bg-white/20 text-white{% else %}bg-slate-100 text-slate-500{% endif %}">{{ n }}</span></a>
+    {% endwith %}{% endfor %}
+  </nav>
+</div>
+
+{% if page.object_list %}
+<div class="hidden md:block">
+  <table class="w-full">
+    <thead class="border-b border-slate-100 bg-slate-50/60">
+      <tr><th class="table-th">Dates</th><th class="table-th">Type</th><th class="table-th text-right">Days</th><th class="table-th">Status</th><th class="table-th">Decision</th><th class="table-th"><span class="sr-only">Actions</span></th></tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for r in page.object_list %}
+      <tr class="hover:bg-slate-50/70">
+        <td class="table-td font-medium"><a href="{% url 'request_detail' r.pk %}" class="hover:text-brand-700">{% daterange r.start_date r.end_date %}</a></td>
+        <td class="table-td"><span class="flex items-center gap-2"><span class="h-2 w-2 rounded-full" style="background: {{ r.leave_type.color }}" aria-hidden="true"></span>{{ r.leave_type.name }}</span></td>
+        <td class="table-td text-right tabular-nums">{{ r.working_days|floatformat }}</td>
+        <td class="table-td">{% status_badge r %}</td>
+        <td class="table-td max-w-xs text-slate-500">{% if r.decided_by %}<span class="block">{{ r.decided_by }}{% if r.decision_comment %}: <span class="whitespace-pre-line {% if r.status == "rejected" %}text-slate-700{% endif %}">“{{ r.decision_comment }}”</span>{% endif %}</span>{% else %}—{% endif %}</td>
+        <td class="table-td text-right">{% include "leave/_request_actions.html" %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<ul class="divide-y divide-slate-100 md:hidden">
+  {% for r in page.object_list %}
+  <li class="px-4 py-4">
+    <div class="flex items-start justify-between gap-3">
+      <a href="{% url 'request_detail' r.pk %}" class="font-medium">{% daterange r.start_date r.end_date %}</a>
+      {% status_badge r %}
+    </div>
+    <p class="mt-1 flex items-center gap-2 text-sm text-slate-500"><span class="h-2 w-2 rounded-full" style="background: {{ r.leave_type.color }}" aria-hidden="true"></span>{{ r.leave_type.name }} · {{ r.working_days|days }}</p>
+    {% if r.decision_comment %}<p class="mt-1 text-sm text-slate-500">“{{ r.decision_comment }}”</p>{% endif %}
+    {% if r.status == "pending" or r.status == "approved" and r.start_date > today %}<div class="mt-3">{% include "leave/_request_actions.html" %}</div>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% if page.has_other_pages %}
+<div class="flex items-center justify-between border-t border-slate-100 px-5 py-3 text-sm">
+  {% if page.has_previous %}<a class="btn btn-secondary btn-sm" href="?status={{ status }}&page={{ page.previous_page_number }}" hx-get="?status={{ status }}&page={{ page.previous_page_number }}" hx-target="#request-list" hx-push-url="true">{% icon "chevron-left" "h-4 w-4" %}Newer</a>{% else %}<span></span>{% endif %}
+  <span class="text-slate-500">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-secondary btn-sm" href="?status={{ status }}&page={{ page.next_page_number }}" hx-get="?status={{ status }}&page={{ page.next_page_number }}" hx-target="#request-list" hx-push-url="true">Older{% icon "chevron-right" "h-4 w-4" %}</a>{% else %}<span></span>{% endif %}
+</div>
+{% endif %}
+{% else %}
+<div class="flex flex-col items-center px-5 py-16 text-center">{% icon "list" "h-8 w-8 text-slate-300" %}<p class="mt-2 text-sm text-slate-500">No {% if status != "all" %}{{ status }} {% endif %}requests.</p></div>
+{% endif %}

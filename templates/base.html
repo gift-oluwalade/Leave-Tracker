@@ -1,0 +1,97 @@
+{% load static ui %}<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-50">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Team Leave Tracker{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%232370cd'/><path d='M9 22V10h3v9h6v3z' fill='white'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  {# Tailwind Play CDN and HTMX from a CDN are fine for development; switch to a Tailwind build before production. #}
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: {
+        fontFamily: { sans: ["Inter", "system-ui", "-apple-system", "Segoe UI", "sans-serif"] },
+        // Brand = the validated sequential blue ramp.
+        colors: { brand: { 50: "#eef5fe", 100: "#cce3fd", 200: "#9dc8f7", 300: "#6aabf1", 400: "#338ced",
+                           500: "#257de0", 600: "#2370cd", 700: "#1b64be", 800: "#1757ac", 900: "#0e3d7e" } },
+      } },
+    };
+  </script>
+  <style type="text/tailwindcss">
+    @layer components {
+      .card { @apply rounded-xl bg-white shadow-sm ring-1 ring-slate-900/5; }
+      .card-header { @apply flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4; }
+      .card-title { @apply text-sm font-semibold text-slate-900; }
+      .card-subtitle { @apply mt-0.5 text-xs text-slate-500; }
+      .card-body { @apply p-5; }
+      .btn { @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50; }
+      .btn-primary { @apply bg-brand-600 text-white shadow-sm hover:bg-brand-700; }
+      .btn-secondary { @apply bg-white text-slate-700 shadow-sm ring-1 ring-inset ring-slate-300 hover:bg-slate-50; }
+      .btn-success { @apply bg-emerald-600 text-white shadow-sm hover:bg-emerald-700; }
+      .btn-danger { @apply bg-white text-red-700 shadow-sm ring-1 ring-inset ring-red-200 hover:bg-red-50; }
+      .btn-ghost { @apply text-slate-600 hover:bg-slate-100 hover:text-slate-900; }
+      .btn-sm { @apply px-2.5 py-1.5 text-xs; }
+      .field-label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
+      .field-help { @apply mt-1.5 text-xs text-slate-500; }
+      .field-error { @apply mt-1.5 flex items-center gap-1 text-sm text-red-700; }
+      .input { @apply block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 placeholder:text-slate-400 focus:ring-2 focus:ring-inset focus:ring-brand-600; }
+      .input[aria-invalid="true"] { @apply ring-red-400 focus:ring-red-600; }
+      select.input { @apply pr-8; }
+      .nav-item { @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white; }
+      .nav-item.active { @apply bg-white/10 text-white; }
+      .nav-group { @apply mb-1 mt-6 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500; }
+      .table-th { @apply px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-slate-500; }
+      .table-td { @apply px-4 py-3 text-sm; }
+      /* Grid items default to min-width:auto, so a wide table would stretch the page; let them shrink and scroll inside. */
+      .grid > * { min-width: 0; }
+      .chart-tip { @apply pointer-events-none absolute z-50 hidden min-w-[9rem] rounded-lg bg-slate-900 px-3 py-2 text-xs text-slate-200 shadow-lg; }
+    }
+    /* Mobile sidebar drawer */
+    @media (max-width: 1023px) {
+      #sidebar { transform: translateX(-100%); transition: transform .2s ease; }
+      .sidebar-open #sidebar { transform: none; }
+      .sidebar-open #sidebar-backdrop { display: block; }
+    }
+    [data-tip].is-hovered .bar-fill { filter: brightness(1.08); }
+    [data-tip].is-hovered { background-color: rgb(15 23 42 / 0.03); }
+    @media (prefers-reduced-motion: reduce) { #sidebar { transition: none; } }
+  </style>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <script src="{% static 'js/app.js' %}" defer></script>
+</head>
+<body class="h-full font-sans text-slate-900 antialiased" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+{% if user.is_authenticated %}
+  {% include "_sidebar.html" %}
+  <div id="sidebar-backdrop" class="fixed inset-0 z-30 hidden bg-slate-900/50 lg:hidden" data-sidebar-close></div>
+
+  <div class="lg:pl-64">
+    {# Mobile top bar #}
+    <div class="sticky top-0 z-20 flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
+      <button type="button" class="btn btn-ghost -ml-2 px-2" data-sidebar-toggle aria-controls="sidebar" aria-expanded="false" aria-label="Open menu">{% icon "menu" %}</button>
+      <a href="{% url 'home' %}" class="flex items-center gap-2 font-semibold">{% include "_logo.html" %}<span>Leave Tracker</span></a>
+      {% if pending_approvals %}<a href="{% url 'approvals' %}" class="ml-auto inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-1 text-xs font-semibold text-red-700 ring-1 ring-inset ring-red-600/20">{% icon "inbox" "h-3.5 w-3.5" %}{{ pending_approvals }} to review</a>{% endif %}
+    </div>
+
+    <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      {% if messages %}
+      <div class="mb-6 space-y-2">
+        {% for message in messages %}
+          <div class="flex items-start gap-3 rounded-xl p-4 text-sm ring-1 ring-inset {% if message.tags == 'success' %}bg-emerald-50 text-emerald-900 ring-emerald-600/20{% elif message.tags == 'error' %}bg-red-50 text-red-900 ring-red-600/20{% else %}bg-white text-slate-800 ring-slate-200{% endif %}" role="status">
+            {% if message.tags == 'success' %}{% icon "check-circle" "h-5 w-5 shrink-0 text-emerald-600" %}{% elif message.tags == 'error' %}{% icon "alert" "h-5 w-5 shrink-0 text-red-600" %}{% else %}{% icon "info" "h-5 w-5 shrink-0 text-slate-500" %}{% endif %}
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% block header %}{% endblock %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+{% else %}
+  {% block auth %}{% endblock %}
+{% endif %}
+</body>
+</html>

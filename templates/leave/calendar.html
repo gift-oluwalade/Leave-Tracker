@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% load leave_tags ui %}
+{% block title %}Team calendar · Team Leave Tracker{% endblock %}
+{% block content %}
+{% if not cal %}
+  {% include "_page_header.html" with title="Team calendar" %}
+  <div class="card flex flex-col items-center px-5 py-16 text-center">{% icon "users" "h-8 w-8 text-slate-300" %}<p class="mt-2 text-sm text-slate-500">You're not in a team yet, so there's no calendar to show.</p></div>
+{% else %}
+<div id="calendar" hx-boost="true" hx-target="#calendar" hx-select="#calendar" hx-swap="outerHTML">
+  <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div><h1 class="text-2xl font-semibold tracking-tight">Team calendar</h1><p class="mt-1 text-sm text-slate-500">Who's away in {{ cal.team.name }}.</p></div>
+    {% if teams|length > 1 %}
+    <form method="get" class="flex items-center gap-2 text-sm">
+      <input type="hidden" name="month" value="{{ cal.first|date:'Y-m' }}">
+      <label for="team" class="text-slate-500">Team</label>
+      <select id="team" name="team" class="input w-auto" onchange="this.form.requestSubmit()">
+        {% for t in teams %}<option value="{{ t.pk }}" {% if t.pk == cal.team.pk %}selected{% endif %}>{{ t.name }}</option>{% endfor %}
+      </select>
+      <noscript><button class="btn btn-secondary btn-sm">Show</button></noscript>
+    </form>
+    {% endif %}
+  </div>
+
+  <section class="card">
+    <div class="card-header">
+      <div class="flex items-center gap-2">
+        <a href="?team={{ cal.team.pk }}&month={{ cal.prev|date:'Y-m' }}" class="btn btn-secondary px-2" aria-label="Previous month">{% icon "chevron-left" "h-4 w-4" %}</a>
+        <h2 class="min-w-[9.5rem] text-center text-base font-semibold">{{ cal.first|date:"F Y" }}</h2>
+        <a href="?team={{ cal.team.pk }}&month={{ cal.next|date:'Y-m' }}" class="btn btn-secondary px-2" aria-label="Next month">{% icon "chevron-right" "h-4 w-4" %}</a>
+        <a href="?team={{ cal.team.pk }}" class="btn btn-ghost btn-sm ml-1">Today</a>
+      </div>
+      <ul class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600" aria-label="Legend">
+        {% if show_types %}
+          {% for lt in leave_types %}<li class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm" style="background: {{ lt.color }}"></span>{{ lt.name }}</li>{% endfor %}
+        {% else %}
+          <li class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-[#257de0]"></span>Away</li>
+        {% endif %}
+        <li class="flex items-center gap-1.5"><span class="h-2.5 w-3.5 rounded-sm bg-slate-400 opacity-40 [background-image:repeating-linear-gradient(45deg,transparent,transparent_2px,rgba(255,255,255,.8)_2px,rgba(255,255,255,.8)_4px)]"></span>Pending</li>
+      </ul>
+    </div>
+
+    {# Grid: tablets and up #}
+    <div class="hidden overflow-x-auto md:block">
+      <table class="w-full border-collapse text-xs">
+        <thead>
+          <tr>
+            <th class="sticky left-0 z-10 min-w-[11rem] bg-white px-5 py-2 text-left font-medium text-slate-500">Person</th>
+            {% for d in cal.days %}
+              <th class="w-7 px-0 py-2 text-center font-normal {% if d.weekday >= 5 %}bg-slate-50 text-slate-400{% endif %}">
+                <div class="text-[10px] uppercase">{{ d|date:"D"|slice:":1" }}</div>
+                <div class="mx-auto mt-0.5 flex h-6 w-6 items-center justify-center rounded-full {% if d == today %}bg-brand-600 font-semibold text-white{% endif %}">{{ d.day }}</div>
+              </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in cal.rows %}
+          <tr class="border-t border-slate-100">
+            <th class="sticky left-0 z-10 whitespace-nowrap bg-white px-5 py-2 text-left font-medium">
+              <span class="flex items-center gap-2"><span class="flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-semibold {{ row.member|avatar_tint }}">{{ row.member|initials }}</span>{{ row.member }}</span>
+            </th>
+            {% for d, cell in row.cells %}
+              <td class="h-11 p-[1px] {% if d.weekday >= 5 %}bg-slate-50{% endif %} {% if d == today %}bg-brand-50{% endif %}">
+                {% if cell and d.weekday < 5 %}
+                  <div class="bar-fill h-7 w-full rounded {% if cell.status == 'pending' %}opacity-40 [background-image:repeating-linear-gradient(45deg,transparent,transparent_3px,rgba(255,255,255,.7)_3px,rgba(255,255,255,.7)_5px)]{% endif %}"
+                       style="background-color: {% if show_types %}{{ cell.leave_type.color }}{% else %}#257de0{% endif %}"
+                       data-tip tabindex="0" aria-label="{{ row.member }}: {% if show_types %}{{ cell.leave_type.name }}{% else %}Away{% endif %} ({{ cell.get_status_display|lower }}), {% daterange cell.start_date cell.end_date %}"
+                       title="{{ row.member }}: {% if show_types %}{{ cell.leave_type.name }}{% else %}Away{% endif %} ({{ cell.get_status_display|lower }}), {% daterange cell.start_date cell.end_date %}">
+                    <template><p class="font-medium text-white">{{ row.member }}</p><p>{% if show_types %}{{ cell.leave_type.name }}{% else %}Away{% endif %} · {{ cell.get_status_display|lower }}</p><p>{% daterange cell.start_date cell.end_date %}</p></template>
+                  </div>
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+          {% empty %}
+          <tr><td colspan="{{ cal.days|length|add:1 }}" class="p-10 text-center text-slate-500">No active members in this team.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {# List: phones #}
+    <ul class="divide-y divide-slate-100 md:hidden">
+      {% for day, off in cal.by_day %}
+        <li class="flex gap-4 px-4 py-3 {% if day == today %}bg-brand-50/60{% endif %}">
+          <span class="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg leading-none {% if day == today %}bg-brand-600 text-white{% else %}bg-slate-100{% endif %}">
+            <span class="text-[10px] font-medium uppercase {% if day != today %}text-slate-500{% endif %}">{{ day|date:"D" }}</span><span class="text-sm font-semibold">{{ day.day }}</span>
+          </span>
+          <ul class="min-w-0 flex-1 space-y-1 text-sm">
+            {% for r in off %}
+              <li class="flex items-center gap-2 {% if r.status == 'pending' %}text-slate-500{% endif %}">
+                <span class="h-2.5 w-2.5 shrink-0 rounded-full {% if r.status == 'pending' %}opacity-40{% endif %}" style="background-color: {% if show_types %}{{ r.leave_type.color }}{% else %}#257de0{% endif %}"></span>
+                <span class="truncate">{{ r.user }}{% if show_types %} · {{ r.leave_type.name }}{% endif %}{% if r.status == 'pending' %} (pending){% endif %}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        </li>
+      {% empty %}
+        <li class="px-5 py-12 text-center text-sm text-slate-500">Nobody is off in {{ cal.first|date:"F" }}.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

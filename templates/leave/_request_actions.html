@@ -1,0 +1,12 @@
+{% load ui %}
+<div class="inline-flex items-center gap-1">
+  {% if r.status == "pending" %}
+    <a href="{% url 'edit_request' r.pk %}" class="btn btn-ghost btn-sm">{% icon "pencil" "h-3.5 w-3.5" %}Edit</a>
+  {% endif %}
+  {% if r.status == "pending" or r.status == "approved" and r.start_date > today %}
+    <form method="post" action="{% url 'cancel_request' r.pk %}" onsubmit="return confirm('Cancel this request? The days go back into your balance.')">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button class="btn btn-ghost btn-sm text-red-700 hover:bg-red-50 hover:text-red-800">{% icon "x-circle" "h-3.5 w-3.5" %}Cancel</button>
+    </form>
+  {% endif %}
+</div>

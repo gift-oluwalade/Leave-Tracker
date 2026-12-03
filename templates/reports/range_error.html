@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+<div class="card mx-auto max-w-lg p-6">
+  <div class="flex gap-3">{% icon "alert" "h-6 w-6 shrink-0 text-red-600" %}<div>
+    <h1 class="font-semibold">Can't export that range</h1>
+    <ul class="mt-2 list-disc pl-5 text-sm text-red-700">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}{% for f in form %}{% for e in f.errors %}<li>{{ f.label }}: {{ e }}</li>{% endfor %}{% endfor %}</ul>
+    <a href="{% url 'reports' %}" class="btn btn-secondary mt-4">{% icon "arrow-left" "h-4 w-4" %}Back to reports</a>
+  </div></div>
+</div>
+{% endblock %}

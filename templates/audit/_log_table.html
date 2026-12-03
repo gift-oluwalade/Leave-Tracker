@@ -1,0 +1,28 @@
+{% load ui %}
+<div class="flex items-center justify-between border-b border-slate-100 px-5 py-3 text-sm"><span class="text-slate-500">{{ page.paginator.count }} entr{{ page.paginator.count|pluralize:"y,ies" }}</span></div>
+<div class="overflow-x-auto">
+  <table class="w-full">
+    <thead class="border-b border-slate-100 bg-slate-50/60">
+      <tr><th class="table-th">When</th><th class="table-th">Who</th><th class="table-th">Action</th><th class="table-th">What</th><th class="table-th">Details</th></tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100">
+      {% for e in page.object_list %}
+      <tr class="align-top hover:bg-slate-50/70">
+        <td class="table-td whitespace-nowrap text-slate-500">{{ e.created_at|date:"j M Y, H:i" }}</td>
+        <td class="table-td whitespace-nowrap">{% if e.actor %}<span class="flex items-center gap-2"><span class="flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-semibold {{ e.actor|avatar_tint }}">{{ e.actor|initials }}</span>{{ e.actor }}</span>{% else %}<span class="text-slate-400">system</span>{% endif %}</td>
+        <td class="table-td whitespace-nowrap"><span class="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{{ e.get_action_display }}</span></td>
+        <td class="table-td whitespace-nowrap">{% if e.entity_type == "leave.leaverequest" %}<a class="font-medium text-brand-700 hover:underline" href="{% url 'request_detail' e.entity_id %}">Request #{{ e.entity_id }}</a>{% else %}<span class="text-slate-600">{{ e.entity_type }} {{ e.entity_id }}</span>{% endif %}</td>
+        <td class="table-td text-xs text-slate-500">{% for k, v in e.details.items %}<span class="mr-3 inline-block"><span class="text-slate-400">{{ k }}:</span> {% if v|stringformat:"s"|length > 60 %}{{ v|stringformat:"s"|truncatechars:60 }}{% else %}{{ v }}{% endif %}</span>{% endfor %}</td>
+      </tr>
+      {% empty %}<tr><td colspan="5" class="px-5 py-12 text-center text-sm text-slate-500">No entries match.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if page.has_other_pages %}
+<div class="flex items-center justify-between border-t border-slate-100 px-5 py-3 text-sm">
+  {% if page.has_previous %}<a class="btn btn-secondary btn-sm" href="?{{ query }}&page={{ page.previous_page_number }}" hx-get="?{{ query }}&page={{ page.previous_page_number }}" hx-target="#audit-table" hx-push-url="true">{% icon "chevron-left" "h-4 w-4" %}Newer</a>{% else %}<span></span>{% endif %}
+  <span class="text-slate-500">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-secondary btn-sm" href="?{{ query }}&page={{ page.next_page_number }}" hx-get="?{{ query }}&page={{ page.next_page_number }}" hx-target="#audit-table" hx-push-url="true">Older{% icon "chevron-right" "h-4 w-4" %}</a>{% else %}<span></span>{% endif %}
+</div>
+{% endif %}

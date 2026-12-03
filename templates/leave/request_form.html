@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load leave_tags ui %}
+{% block title %}{% if editing %}Edit request{% else %}Request leave{% endif %} · Team Leave Tracker{% endblock %}
+{% block content %}
+<a href="{% if editing %}{% url 'request_detail' editing.pk %}{% else %}{% url 'home' %}{% endif %}" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">{% icon "arrow-left" "h-4 w-4" %}Back</a>
+<div class="mb-6 mt-3">
+  <h1 class="text-2xl font-semibold tracking-tight">{% if editing %}Edit request{% else %}Request leave{% endif %}</h1>
+  <p class="mt-1 text-sm text-slate-500">{% if editing %}Changes are checked against the same rules as a new request. It stays pending until your manager decides.{% else %}Your manager is notified and can approve it from their approvals list.{% endif %}</p>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-3">
+  <form method="post" novalidate class="card self-start lg:col-span-2"
+        hx-get="{% url 'request_preview' %}" hx-trigger="change delay:150ms"
+        hx-target="#preview" hx-swap="innerHTML">
+    {% csrf_token %}
+    {% if editing %}<input type="hidden" name="editing" value="{{ editing.pk }}">{% endif %}
+    <div class="card-header"><div><h2 class="card-title">Details</h2><p class="card-subtitle">Weekends are not counted.</p></div></div>
+    <div class="card-body space-y-5">
+      {% if form.non_field_errors %}
+        <div class="flex gap-3 rounded-lg bg-red-50 p-4 text-sm text-red-800 ring-1 ring-inset ring-red-600/20" role="alert">
+          {% icon "alert" "h-5 w-5 shrink-0 text-red-600" %}<div>{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>
+        </div>
+      {% endif %}
+      {% include "_field.html" with field=form.leave_type %}
+      <div class="grid gap-5 sm:grid-cols-2">
+        {% include "_field.html" with field=form.start_date %}
+        {% include "_field.html" with field=form.end_date %}
+      </div>
+      {% include "_field.html" with field=form.reason %}
+    </div>
+    <div class="flex items-center justify-end gap-3 rounded-b-xl border-t border-slate-100 bg-slate-50/60 px-5 py-4">
+      <a href="{% if editing %}{% url 'request_detail' editing.pk %}{% else %}{% url 'home' %}{% endif %}" class="btn btn-ghost">Back</a>
+      <button class="btn btn-primary">{% icon "send" "h-4 w-4" %}{% if editing %}Save changes{% else %}Submit request{% endif %}</button>
+    </div>
+  </form>
+
+  <aside class="space-y-6 self-start">
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">This request</h2></div>
+      <div id="preview" class="card-body" aria-live="polite">{% include "leave/_request_preview.html" %}</div>
+    </section>
+    <section class="card">
+      <div class="card-header"><div><h2 class="card-title">Your balances</h2><p class="card-subtitle">{% if editing %}{{ editing.start_date.year }}, not counting this request{% else %}This year{% endif %}</p></div></div>
+      <ul class="space-y-4 p-5">
+        {% for b in balances %}{% meter_for b as m %}
+        <li>
+          <div class="mb-1.5 flex items-center justify-between text-sm">
+            <span class="flex items-center gap-2"><span class="h-2 w-2 rounded-full" style="background: {{ b.leave_type.color }}" aria-hidden="true"></span>{{ b.leave_type.name }}</span>
+            <span class="flex items-center gap-2 tabular-nums text-slate-600">{% include "charts/_meter_state.html" %}{% if b.allowance is None %}{{ b.used|floatformat }} used{% else %}<strong class="font-semibold text-slate-900">{{ b.remaining|floatformat }}</strong> / {{ b.allowance|floatformat }}{% endif %}</span>
+          </div>
+          {% if m %}{% include "charts/_meter.html" %}{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}

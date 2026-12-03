@@ -1,0 +1,45 @@
+{% load ui %}
+{% url 'home' as home_url %}{% url 'my_requests' as mine_url %}{% url 'request_leave' as request_url %}
+{% url 'approvals' as approvals_url %}{% url 'calendar' as calendar_url %}{% url 'reports' as reports_url %}
+{% url 'manage' as manage_url %}{% url 'audit_log' as audit_url %}
+<aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-slate-900 lg:z-10" aria-label="Main navigation">
+  <div class="flex h-16 shrink-0 items-center justify-between px-5">
+    <a href="{{ home_url }}" class="flex items-center gap-2.5 text-white">{% include "_logo.html" %}<span class="font-semibold">Leave Tracker</span></a>
+    <button type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-white/5 hover:text-white lg:hidden" data-sidebar-close aria-label="Close menu">{% icon "x" %}</button>
+  </div>
+
+  <nav class="flex-1 overflow-y-auto px-3 pb-4">
+    <a href="{{ request_url }}" class="btn btn-primary mb-2 mt-2 w-full">{% icon "plus" "h-4 w-4" %}Request leave</a>
+
+    <p class="nav-group">My leave</p>
+    <a href="{{ home_url }}" class="nav-item {% if request.path == home_url %}active{% endif %}">{% icon "home" %}Dashboard</a>
+    <a href="{{ mine_url }}" class="nav-item {% if request.path == mine_url %}active{% endif %}">{% icon "list" %}My requests</a>
+
+    <p class="nav-group">Team</p>
+    {% if user.is_manager or user.is_admin %}
+    <a href="{{ approvals_url }}" class="nav-item {% if request.path == approvals_url %}active{% endif %}">{% icon "inbox" %}<span class="flex-1">Approvals</span>{% include "leave/_approvals_badge.html" %}</a>
+    {% endif %}
+    <a href="{{ calendar_url }}" class="nav-item {% if request.path == calendar_url %}active{% endif %}">{% icon "calendar" %}Team calendar</a>
+
+    {% if user.is_admin %}
+    <p class="nav-group">Admin</p>
+    <a href="{{ reports_url }}" class="nav-item {% if request.path == reports_url %}active{% endif %}">{% icon "chart" %}Reports</a>
+    <a href="{{ manage_url }}" class="nav-item {% if request.path == manage_url or '/manage/new-year' in request.path %}active{% endif %}">{% icon "sliders" %}Manage</a>
+    <a href="{{ audit_url }}" class="nav-item {% if request.path == audit_url %}active{% endif %}">{% icon "clipboard" %}Audit log</a>
+    <a href="{% url 'admin:index' %}" class="nav-item">{% icon "shield" %}<span class="flex-1">Admin site</span>{% icon "external" "h-3.5 w-3.5 text-slate-500" %}</a>
+    {% endif %}
+  </nav>
+
+  <div class="border-t border-white/10 p-3">
+    <div class="flex items-center gap-3 rounded-lg px-2 py-2">
+      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold {{ user|avatar_tint }}">{{ user|initials }}</span>
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-sm font-medium text-white">{{ user.get_full_name|default:user.username }}</p>
+        <p class="truncate text-xs text-slate-400">{{ user.get_role_display }}{% if user.team %} · {{ user.team }}{% endif %}</p>
+      </div>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+        <button class="rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-white" title="Log out" aria-label="Log out">{% icon "logout" "h-4 w-4" %}</button>
+      </form>
+    </div>
+  </div>
+</aside>

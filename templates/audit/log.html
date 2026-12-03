@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Audit log · Team Leave Tracker{% endblock %}
+{% block content %}
+<div class="mb-6"><h1 class="text-2xl font-semibold tracking-tight">Audit log</h1><p class="mt-1 text-sm text-slate-500">Every change, who made it and when. Read-only.</p></div>
+<form method="get" class="mb-6 grid grid-cols-2 items-end gap-3 md:grid-cols-[1fr_1fr_auto_auto_auto]"
+      hx-get="{% url 'audit_log' %}" hx-trigger="change" hx-target="#audit-table" hx-push-url="true">
+  <div><label for="{{ form.actor.id_for_label }}" class="field-label">{{ form.actor.label }}</label>{{ form.actor }}</div>
+  <div><label for="{{ form.action.id_for_label }}" class="field-label">Action</label>{{ form.action }}</div>
+  <div><label for="{{ form.date_from.id_for_label }}" class="field-label">{{ form.date_from.label }}</label>{{ form.date_from }}</div>
+  <div><label for="{{ form.date_to.id_for_label }}" class="field-label">{{ form.date_to.label }}</label>{{ form.date_to }}</div>
+  <div class="flex gap-2"><button class="btn btn-secondary">Filter</button><a href="{% url 'audit_log' %}" class="btn btn-ghost">Clear</a></div>
+</form>
+<div id="audit-table" class="card">{% include "audit/_log_table.html" %}</div>
+{% endblock %}

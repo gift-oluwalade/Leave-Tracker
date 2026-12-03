@@ -1,0 +1,14 @@
+{% comment %}Tall segmented bar: one whole split into <= 6 parts. Context: seg (charts.segmented), unit.{% endcomment %}
+<div class="flex h-7 w-full gap-[2px]" role="img" aria-label="{% for b in seg.blocks %}{{ b.name }} {{ b.value }} {{ unit }} ({{ b.share }}){% if not forloop.last %}, {% endif %}{% endfor %}">
+  {% for b in seg.blocks %}
+  <div class="bar-fill flex min-w-[4px] items-center rounded-[4px] px-2 outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-1" style="flex: {{ b.pct }} 1 0; background: {{ b.color }}" data-tip tabindex="0">
+    <template><p class="font-medium text-white">{{ b.name }}</p><p><strong class="font-semibold text-white">{{ b.value }}</strong> {{ unit }} · {{ b.share }}</p></template>
+    {% if b.show_label %}<span class="text-xs font-semibold {% if b.dark_text %}text-[#0b0b0b]{% else %}text-white{% endif %}">{{ b.share }}</span>{% endif %}
+  </div>
+  {% empty %}
+  <div class="flex-1 rounded-[4px] bg-slate-100"></div>
+  {% endfor %}
+</div>
+<ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600" aria-label="Legend">
+  {% for name, color, value in seg.legend %}<li class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm" style="background: {{ color }}"></span>{{ name }} <span class="tabular-nums text-slate-400">{{ value }}</span></li>{% endfor %}
+</ul>

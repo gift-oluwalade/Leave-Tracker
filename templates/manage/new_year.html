@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Start new year · Team Leave Tracker{% endblock %}
+{% block content %}
+<a href="{% url 'manage' %}" class="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">{% icon "arrow-left" "h-4 w-4" %}Manage</a>
+<div class="mb-6 mt-3"><h1 class="text-2xl font-semibold tracking-tight">Start a new leave year</h1><p class="mt-1 max-w-2xl text-sm text-slate-500">Creates an allowance for every active person and every leave type with a limit.</p></div>
+
+<div class="grid gap-6 lg:grid-cols-3">
+  <section class="card lg:col-span-2">
+    <div class="card-header">
+      <h2 class="card-title">Preview</h2>
+      <form method="get" class="flex items-end gap-2">
+        <label for="{{ form.year.id_for_label }}" class="sr-only">Year</label>{{ form.year }}
+        <button class="btn btn-secondary">Preview</button>
+      </form>
+    </div>
+    {% for e in form.year.errors %}<p class="field-error px-5 pt-4">{% icon "alert" "h-4 w-4" %}{{ e }}</p>{% endfor %}
+    <dl class="grid grid-cols-2 gap-px bg-slate-100 sm:grid-cols-4">
+      <div class="bg-white p-5"><dt class="text-xs text-slate-500">Active people</dt><dd class="mt-1 text-2xl font-semibold">{{ plan.users }}</dd></div>
+      <div class="bg-white p-5"><dt class="text-xs text-slate-500">Leave types with a limit</dt><dd class="mt-1 text-2xl font-semibold">{{ plan.leave_types }}</dd></div>
+      <div class="bg-white p-5"><dt class="text-xs text-slate-500">Already set for {{ plan.year }}</dt><dd class="mt-1 text-2xl font-semibold">{{ plan.already_exist }}</dd></div>
+      <div class="bg-white p-5"><dt class="text-xs text-slate-500">Will be created</dt><dd class="mt-1 text-2xl font-semibold text-brand-700">{{ plan.to_create }}</dd></div>
+    </dl>
+    <form method="post" class="flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-slate-100 bg-slate-50/60 px-5 py-4" onsubmit="return confirm('Create {{ plan.to_create }} allowances for {{ plan.year }}?')">
+      {% csrf_token %}<input type="hidden" name="year" value="{{ plan.year }}">
+      <p class="text-sm text-slate-500">{% if plan.to_create %}Ready to create {{ plan.to_create }} allowance{{ plan.to_create|pluralize }}.{% else %}Everyone already has allowances for {{ plan.year }}.{% endif %}</p>
+      <button class="btn btn-primary" {% if not plan.to_create %}disabled{% endif %}>{% icon "sparkle" "h-4 w-4" %}Create {{ plan.year }} allowances</button>
+    </form>
+  </section>
+  <aside class="card card-body text-sm text-slate-600">
+    <h2 class="card-title mb-3 flex items-center gap-2">{% icon "info" "h-4 w-4 text-slate-400" %}How it works</h2>
+    <ul class="list-disc space-y-2 pl-5">
+      <li>Each person keeps the allowance they had the year before, so part-time and long-service allowances carry forward.</li>
+      <li>People without one get the leave type's default.</li>
+      <li>Unused days are <strong>not</strong> carried over.</li>
+      <li>Existing allowances are left alone, so it's safe to run twice.</li>
+    </ul>
+  </aside>
+</div>
+{% endblock %}

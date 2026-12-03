@@ -1,0 +1,13 @@
+{% load leave_tags ui %}
+<article id="req-{{ leave.pk }}" class="card flex flex-wrap items-center gap-4 p-5">
+  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full {% if leave.status == 'approved' %}bg-emerald-50 text-emerald-600{% elif leave.status == 'rejected' %}bg-red-50 text-red-600{% else %}bg-slate-100 text-slate-500{% endif %}">
+    {% if leave.status == 'approved' %}{% icon "check" "h-5 w-5" %}{% else %}{% icon "x" "h-5 w-5" %}{% endif %}
+  </span>
+  <div class="min-w-0 flex-1 text-sm">
+    <p class="flex flex-wrap items-center gap-2"><span class="font-medium">{{ leave.user }}</span><span class="text-slate-500">{% daterange leave.start_date leave.end_date %} · {{ leave.leave_type.name }}</span>{% status_badge leave %}</p>
+    {% if already %}<p class="mt-0.5 text-slate-500">Already {{ leave.get_status_display|lower }}{% if leave.decided_by %} by {{ leave.decided_by }}{% endif %}.</p>
+    {% elif leave.decision_comment %}<p class="mt-0.5 text-slate-500">“{{ leave.decision_comment }}”</p>{% endif %}
+  </div>
+  <a href="{% url 'request_detail' leave.pk %}" class="text-sm font-medium text-brand-700 hover:underline">Details</a>
+</article>
+{% include "leave/_approvals_badge.html" with oob=True %}

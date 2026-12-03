@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}My requests · Team Leave Tracker{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div><h1 class="text-2xl font-semibold tracking-tight">My requests</h1><p class="mt-1 text-sm text-slate-500">Everything you've asked for, newest first.</p></div>
+  <a href="{% url 'request_leave' %}" class="btn btn-primary">{% icon "plus" "h-4 w-4" %}Request leave</a>
+</div>
+<div id="request-list" class="card">{% include "leave/_my_requests_list.html" %}</div>
+{% endblock %}

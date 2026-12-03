@@ -1,0 +1,6 @@
+{% comment %}Meter: used share of an allowance. Fill carries severity; track is a lighter step of the same ramp.
+Context: m (charts.Meter). Approved is solid, pending is the same fill, lighter.{% endcomment %}
+<div class="flex h-2 w-full overflow-hidden rounded-full bg-[#cce3fd]" aria-hidden="true">
+  {% if m.used_pct %}<div class="h-full" style="width: {{ m.used_pct }}%; background: {{ m.fill }}"></div>{% endif %}
+  {% if m.pending_pct %}<div class="h-full opacity-50" style="width: {{ m.pending_pct }}%; background: {{ m.fill }}; margin-left: 2px"></div>{% endif %}
+</div>

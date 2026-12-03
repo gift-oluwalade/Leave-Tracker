@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load leave_tags ui %}
+{% block title %}Reports · Team Leave Tracker{% endblock %}
+{% block content %}
+<div class="mb-6"><h1 class="text-2xl font-semibold tracking-tight">Reports</h1><p class="mt-1 text-sm text-slate-500">Who's away today, what's waiting, and how much leave each team takes.</p></div>
+
+{# KPI row: "right now" figures, not affected by the filters below #}
+<div class="grid gap-4 sm:grid-cols-3">
+  <details class="card group">
+    <summary class="flex cursor-pointer list-none items-start justify-between p-5">
+      <div><p class="text-sm font-medium text-slate-500">Off today</p><p class="mt-2 text-3xl font-semibold tracking-tight">{{ cards.off_today|length }}</p>{% if cards.off_today %}<p class="mt-1 text-xs font-medium text-brand-700">Show who</p>{% endif %}</div>
+      <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-50 text-brand-600">{% icon "umbrella" %}</span>
+    </summary>
+    <ul class="space-y-2 border-t border-slate-100 px-5 py-4 text-sm">
+      {% for r in cards.off_today %}<li class="flex items-center gap-2"><span class="flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-semibold {{ r.user|avatar_tint }}">{{ r.user|initials }}</span><span class="font-medium">{{ r.user }}</span><span class="truncate text-slate-500">{{ r.user.team|default:"" }} · until {{ r.end_date|date:"j M" }}</span></li>{% endfor %}
+    </ul>
+  </details>
+  <div class="card p-5">
+    <div class="flex items-start justify-between">
+      <div><p class="text-sm font-medium text-slate-500">Pending approvals</p><p class="mt-2 text-3xl font-semibold tracking-tight">{{ cards.pending_total }}</p><a href="{% url 'approvals' %}?scope=all" class="mt-1 inline-block text-xs font-medium text-brand-700 hover:underline">Review all</a></div>
+      <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-600">{% icon "inbox" %}</span>
+    </div>
+  </div>
+  <details class="card group">
+    <summary class="flex cursor-pointer list-none items-start justify-between p-5">
+      <div>
+        <p class="text-sm font-medium text-slate-500">Waiting over 2 working days</p>
+        <p class="mt-2 text-3xl font-semibold tracking-tight">{{ cards.stale_total }}</p>
+        {% if cards.stale_total %}<p class="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-600/20">{% icon "alert" "h-3 w-3" %}Needs a nudge</p>
+        {% else %}<p class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-emerald-700">{% icon "check-circle" "h-3.5 w-3.5" %}All on time</p>{% endif %}
+      </div>
+      <span class="flex h-10 w-10 items-center justify-center rounded-lg {% if cards.stale_total %}bg-amber-50 text-amber-600{% else %}bg-slate-100 text-slate-600{% endif %}">{% icon "clock" %}</span>
+    </summary>
+    <ul class="space-y-2 border-t border-slate-100 px-5 py-4 text-sm">
+      {% for r in cards.stale %}<li><a class="font-medium hover:underline" href="{% url 'request_detail' r.pk %}">{{ r.user }}</a> <span class="text-slate-500">· waiting on {{ r.user.manager|default:"no manager" }} · {{ r.created_at|timesince }}</span></li>{% endfor %}
+    </ul>
+  </details>
+</div>
+
+{# One filter row; it scopes everything below it #}
+<form method="get" class="mt-8 flex flex-wrap items-end gap-3 border-b border-slate-200 pb-5">
+  <div><label for="{{ filter.year.id_for_label }}" class="field-label">Year</label>{{ filter.year }}</div>
+  <div class="min-w-[12rem]"><label for="{{ filter.leave_type.id_for_label }}" class="field-label">Leave type</label>{{ filter.leave_type }}</div>
+  <button class="btn btn-secondary">Apply</button>
+  <a href="{% url 'reports_team_month_csv' %}?{{ request.GET.urlencode }}" class="btn btn-ghost ml-auto">{% icon "download" "h-4 w-4" %}Team × month CSV</a>
+</form>
+
+<div class="mt-6 grid gap-6 lg:grid-cols-3">
+  <section class="card lg:col-span-2">
+    <div class="card-header items-start">
+      <div>
+        <h2 class="card-title">Working days taken per month</h2>
+        <p class="card-subtitle">Approved leave in {{ year }}{% if leave_type %}, {{ leave_type.name|lower }} only{% endif %}. Leave crossing a month is split between months.</p>
+      </div>
+      <p class="sm:text-right"><span class="block text-5xl font-semibold tracking-tight">{{ grand_total }}</span><span class="text-xs text-slate-500">working days in total</span></p>
+    </div>
+    <div class="card-body">{% include "charts/_columns.html" with chart=month_chart unit="days" caption="Approved working days per month" %}</div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">By team</h2><p class="card-subtitle">Working days taken in {{ year }}, most first.</p></div></div>
+    <div class="card-body">{% include "charts/_ranked_bars.html" with bars=team_bars unit="days" %}</div>
+  </section>
+
+  {% if type_split %}
+  <section class="card lg:col-span-3">
+    <div class="card-header"><div><h2 class="card-title">By leave type</h2><p class="card-subtitle">Share of the {{ type_split.total }} approved working days in {{ year }}.</p></div></div>
+    <div class="card-body">{% include "charts/_segmented.html" with seg=type_split unit="days" %}</div>
+  </section>
+  {% endif %}
+
+  <section class="card lg:col-span-3">
+    <div class="card-header"><div><h2 class="card-title">Team × month</h2><p class="card-subtitle">The figures behind the charts above.</p></div></div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="border-b border-slate-100 bg-slate-50/60">
+          <tr><th class="table-th sticky left-0 bg-slate-50">Team</th>{% for m in months %}<th class="table-th px-2 text-right">{{ m }}</th>{% endfor %}<th class="table-th text-right">Total</th></tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 tabular-nums">
+          {% for row in rows %}
+          <tr class="hover:bg-slate-50/70">
+            <th class="sticky left-0 whitespace-nowrap bg-white px-4 py-2.5 text-left font-medium">{{ row.team }}</th>
+            {% for v in row.months %}<td class="px-2 py-2.5 text-right {% if not v %}text-slate-300{% endif %}">{{ v }}</td>{% endfor %}
+            <td class="px-4 py-2.5 text-right font-semibold">{{ row.total }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot class="border-t border-slate-200 bg-slate-50/60 font-semibold tabular-nums">
+          <tr><th class="sticky left-0 bg-slate-50 px-4 py-2.5 text-left">All teams</th>{% for v in month_totals %}<td class="px-2 py-2.5 text-right">{{ v }}</td>{% endfor %}<td class="px-4 py-2.5 text-right">{{ grand_total }}</td></tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <section class="card lg:col-span-3">
+    <div class="card-header"><div><h2 class="card-title">Export approved requests</h2><p class="card-subtitle">One row per approved request overlapping the dates. Reasons are left out, as they can contain health details.</p></div></div>
+    <form method="get" action="{% url 'reports_requests_csv' %}" class="card-body flex flex-wrap items-end gap-3">
+      <div><label for="{{ range_form.start.id_for_label }}" class="field-label">From</label>{{ range_form.start }}</div>
+      <div><label for="{{ range_form.end.id_for_label }}" class="field-label">To</label>{{ range_form.end }}</div>
+      <button class="btn btn-primary">{% icon "download" "h-4 w-4" %}Download CSV</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

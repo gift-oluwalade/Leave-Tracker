@@ -1,0 +1,1 @@
+<span id="approvals-badge"{% if oob %} hx-swap-oob="true"{% endif %} class="{% if not pending_approvals %}hidden {% endif %}inline-flex min-w-[1.25rem] justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white" aria-label="{{ pending_approvals }} pending">{{ pending_approvals }}</span>

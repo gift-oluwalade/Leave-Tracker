@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Log in · Team Leave Tracker{% endblock %}
+{% block auth %}
+<div class="flex min-h-full">
+  <div class="flex flex-1 flex-col justify-center px-6 py-12 lg:flex-none lg:px-20 xl:px-24">
+    <div class="mx-auto w-full max-w-sm">
+      <div class="flex items-center gap-2.5">{% include "_logo.html" %}<span class="text-lg font-semibold">Leave Tracker</span></div>
+      <h1 class="mt-10 text-2xl font-semibold tracking-tight">Sign in to your account</h1>
+      <p class="mt-2 text-sm text-slate-500">Book time off, check your balance and see who's away.</p>
+
+      {% if locked_message %}
+        <div class="mt-6 flex gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-800 ring-1 ring-inset ring-red-600/20" role="alert">{% icon "alert" "h-5 w-5 shrink-0" %}{{ locked_message }}</div>
+      {% elif form.errors %}
+        <div class="mt-6 flex gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-800 ring-1 ring-inset ring-red-600/20" role="alert">{% icon "alert" "h-5 w-5 shrink-0" %}Username or password is incorrect.</div>
+      {% endif %}
+
+      <form method="post" class="mt-8 space-y-5">
+        {% csrf_token %}
+        <div>
+          <label for="id_username" class="field-label">Username</label>
+          <input id="id_username" name="username" autocomplete="username" autofocus required class="input" value="{{ form.username.value|default:'' }}">
+        </div>
+        <div>
+          <label for="id_password" class="field-label">Password</label>
+          <input id="id_password" name="password" type="password" autocomplete="current-password" required class="input">
+        </div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="btn btn-primary w-full py-2.5">Log in</button>
+      </form>
+    </div>
+  </div>
+  <div class="relative hidden flex-1 overflow-hidden bg-slate-900 lg:block">
+    <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_#2370cd_0%,_transparent_55%)] opacity-70"></div>
+    <div class="relative flex h-full flex-col justify-end p-16 text-white">
+      <div class="mb-10 grid max-w-md grid-cols-7 gap-1.5" aria-hidden="true">
+        <div class="h-8 rounded bg-white/10"></div>
+        <div class="h-8 rounded bg-white/10"></div>
+        <div class="h-8 rounded bg-brand-400"></div>
+        <div class="h-8 rounded bg-brand-400"></div>
+        <div class="h-8 rounded bg-brand-400"></div>
+        <div class="h-8 rounded bg-white/5"></div>
+        <div class="h-8 rounded bg-white/5"></div>
+        <div class="h-8 rounded bg-white/10"></div>
+        <div class="h-8 rounded bg-white/10"></div>
+        <div class="h-8 rounded bg-white/10"></div>
+        <div class="h-8 rounded bg-white/10"></div>
+        <div class="h-8 rounded bg-brand-400"></div>
+        <div class="h-8 rounded bg-white/5"></div>
+        <div class="h-8 rounded bg-white/5"></div>
+        <div class="h-8 rounded bg-white/10"></div>
+        <div class="h-8 rounded bg-white/10"></div>
+        <div class="h-8 rounded bg-white/10"></div>
+        <div class="h-8 rounded bg-brand-400"></div>
+        <div class="h-8 rounded bg-brand-400"></div>
+        <div class="h-8 rounded bg-white/5"></div>
+        <div class="h-8 rounded bg-white/5"></div>
+        <div class="h-8 rounded bg-white/10"></div>
+        <div class="h-8 rounded bg-white/10"></div>
+        <div class="h-8 rounded bg-white/10"></div>
+        <div class="h-8 rounded bg-white/10"></div>
+        <div class="h-8 rounded bg-brand-400"></div>
+        <div class="h-8 rounded bg-white/5"></div>
+        <div class="h-8 rounded bg-white/5"></div>
+        <div class="h-8 rounded bg-white/10"></div>
+        <div class="h-8 rounded bg-white/10"></div>
+        <div class="h-8 rounded bg-white/10"></div>
+        <div class="h-8 rounded bg-white/10"></div>
+        <div class="h-8 rounded bg-white/10"></div>
+        <div class="h-8 rounded bg-white/5"></div>
+        <div class="h-8 rounded bg-white/5"></div>
+      </div>
+      <p class="text-2xl font-semibold leading-snug">Plan time off without the spreadsheet.</p>
+      <p class="mt-3 max-w-md text-slate-300">Balances update as you pick dates, managers approve in one click, and everyone can see who's away.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

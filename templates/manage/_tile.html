@@ -1,0 +1,8 @@
+{% load ui %}
+<a href="{{ href }}" class="card group flex gap-4 p-5 transition hover:shadow-md hover:ring-brand-200">
+  <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600 group-hover:bg-brand-600 group-hover:text-white">{% icon icon_name %}</span>
+  <span>
+    <span class="flex items-center gap-1.5 font-semibold">{{ title }}{% if external %}{% icon "external" "h-3.5 w-3.5 text-slate-400" %}{% endif %}</span>
+    <span class="mt-1 block text-sm text-slate-500">{{ text }}</span>
+  </span>
+</a>

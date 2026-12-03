@@ -1,0 +1,23 @@
+{% load ui %}
+{% if preview %}
+  {% with b=preview.balance %}
+  <div class="flex items-center gap-2 text-sm font-medium"><span class="h-2.5 w-2.5 rounded-full" style="background: {{ b.leave_type.color }}" aria-hidden="true"></span>{{ b.leave_type.name }} in {{ b.year }}</div>
+  <dl class="mt-4 space-y-3 text-sm">
+    <div class="flex justify-between"><dt class="text-slate-500">Available</dt><dd class="font-medium tabular-nums">{% if b.allowance is None %}No limit · {{ b.used|floatformat }} days used{% else %}{{ b.remaining|floatformat }} of {{ b.allowance|floatformat }} days left{% endif %}</dd></div>
+    {% if preview.working_days is not None %}
+    <div class="flex justify-between"><dt class="text-slate-500">This request</dt><dd class="font-medium tabular-nums">{{ preview.working_days|floatformat }} working day{{ preview.working_days|pluralize }}</dd></div>
+    {% if preview.after is not None %}
+    <div class="flex justify-between border-t border-slate-100 pt-3"><dt class="text-slate-500">Left afterwards</dt><dd class="text-lg font-semibold tabular-nums {% if preview.after < 0 %}text-red-700{% endif %}"><span class="sr-only">{{ preview.after|floatformat }} left afterwards</span><span aria-hidden="true">{{ preview.after|floatformat }}</span></dd></div>
+    {% endif %}
+    {% endif %}
+  </dl>
+  {% if b.pending %}<p class="mt-3 text-xs text-slate-500">Includes {{ b.pending|floatformat }} day{{ b.pending|pluralize }} in requests awaiting approval.</p>{% endif %}
+  {% endwith %}
+  {% if preview.error and not form.errors %}
+    <p class="mt-4 flex gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-inset ring-amber-600/20">{% icon "alert" "h-4 w-4 mt-0.5 shrink-0 text-amber-600" %}<span>{{ preview.error }}</span></p>
+  {% elif not preview.error and preview.working_days %}
+    <p class="mt-4 flex items-center gap-2 text-sm text-emerald-700">{% icon "check-circle" "h-4 w-4" %}Looks good. Ready to submit.</p>
+  {% endif %}
+{% else %}
+  <div class="flex flex-col items-center py-6 text-center">{% icon "calendar" "h-8 w-8 text-slate-300" %}<p class="mt-2 text-sm text-slate-500">Choose a leave type and dates to see your balance.</p></div>
+{% endif %}
