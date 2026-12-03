@@ -184,9 +184,19 @@ class SecuritySettingsTests(TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_refuses_to_start_without_secret_in_production(self):
-        env = {**os.environ, "DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": "dev-insecure-change-me"}
-        result = subprocess.run([sys.executable, "manage.py", "check"], cwd=settings.BASE_DIR, env=env,
-                                capture_output=True, text=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("DJANGO_SECRET_KEY", result.stderr)
+    def test_refuses_to_start_with_placeholder_or_weak_secret_in_production(self):
+        example_key = next(line.split("=", 1)[1] for line in (settings.BASE_DIR / ".env.example").read_text().splitlines()
+                           if line.startswith("DJANGO_SECRET_KEY="))
+        for key in ("dev-insecure-change-me", example_key, "", "short-but-random-Q7x"):
+            with self.subTest(key=key):
+                env = {**os.environ, "DJANGO_DEBUG": "false", "DJANGO_SECRET_KEY": key}
+                result = subprocess.run([sys.executable, "manage.py", "check"], cwd=settings.BASE_DIR, env=env,
+                                        capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("DJANGO_SECRET_KEY", result.stderr)
+
+    def test_generated_secret_key_is_accepted(self):
+        from django.core.management.utils import get_random_secret_key
+
+        from config.settings import weak_secret_key
+        self.assertFalse(weak_secret_key(get_random_secret_key()))

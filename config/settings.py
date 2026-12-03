@@ -28,8 +28,19 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-insecure-change-me")
 DEBUG = env_bool("DJANGO_DEBUG", False)
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 
-if not DEBUG and SECRET_KEY == "dev-insecure-change-me":
-    raise RuntimeError("Set DJANGO_SECRET_KEY when DJANGO_DEBUG is off.")
+
+def weak_secret_key(key: str) -> bool:
+    """True for the dev placeholders (the default and the one in .env.example, both public in the repo)
+    and for keys Django's own deploy check calls weak: under 50 characters or under 5 distinct ones."""
+    return key.startswith("dev-") or "change-me" in key or len(key) < 50 or len(set(key)) < 5
+
+
+if not DEBUG and weak_secret_key(SECRET_KEY):
+    raise RuntimeError(
+        "DJANGO_SECRET_KEY must be set to a long random value when DJANGO_DEBUG is off "
+        "(the example key is public). Generate one with: "
+        "python -c \"from django.core.management.utils import get_random_secret_key as k; print(k())\""
+    )
 
 INSTALLED_APPS = [
     "django.contrib.admin",

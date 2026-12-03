@@ -74,7 +74,7 @@ Set these environment variables (see `.env.example`):
 | Variable | Notes |
 | --- | --- |
 | `DJANGO_DEBUG=false` | Turns on HTTPS redirect, secure cookies, HSTS (1 year), compressed static files |
-| `DJANGO_SECRET_KEY` | Required. The app refuses to start with the dev default |
+| `DJANGO_SECRET_KEY` | Required: a long random value (50+ characters). The app refuses to start with the dev or `.env.example` key or a short one. Generate with `python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"` |
 | `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` | Your domain(s), e.g. `https://leave.example.com` |
 | `DATABASE_URL` | Postgres with the `btree_gist` extension available |
 | `DJANGO_BEHIND_PROXY=true` | If TLS ends at a proxy/load balancer. Trusts `X-Forwarded-Proto` / `-For` |
