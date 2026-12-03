@@ -1,5 +1,6 @@
 asgiref==3.13.0
 dj-database-url==3.1.2
+gunicorn==27.0.1
 Django==5.2.20
 django-debug-toolbar==8.0.0
 psycopg==3.3.9

@@ -93,6 +93,7 @@ DATABASES = {
         env="DATABASE_URL",
         default="postgres://postgres@localhost:5433/leave_tracker",
         conn_max_age=60,
+        conn_health_checks=True,  # hosted Postgres (e.g. Neon) drops idle connections when it suspends
     )
 }
 

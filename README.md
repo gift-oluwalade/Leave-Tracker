@@ -84,6 +84,15 @@ Set these environment variables (see `.env.example`):
 Then run `migrate`, `createcachetable` and `collectstatic`, and serve with a WSGI server such as gunicorn.
 `python manage.py check --deploy` passes with these settings.
 
+### Render + Neon
+
+Render web service (Python), with Postgres on Neon:
+
+- **Build command:** `pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate && python manage.py createcachetable`
+- **Start command:** `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60`
+- **Environment:** `PYTHON_VERSION=3.12.0`, `DATABASE_URL` (Neon's **direct** connection string, not the pooled `-pooler` one, ending in `?sslmode=require`), `DJANGO_DEBUG=false`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS=<app>.onrender.com`, `DJANGO_CSRF_TRUSTED_ORIGINS=https://<app>.onrender.com`, `DJANGO_BEHIND_PROXY=true`
+- Demo data (optional, once): run `python manage.py seed` locally with `DATABASE_URL` set to the Neon string (Render's free plan has no shell).
+
 **Still to do before going live:** Tailwind and HTMX are loaded from CDNs. Switch to a Tailwind build
 and a local copy of HTMX.
 
